@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0B6E75" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Recueil" />
+<title>Recueil chronométrique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E9EEF0; --surface:#FFFFFF; --ink:#14232B; --muted:#5C6B72;
+    --line:#D2DCDE; --teal:#0B6E75; --tealDeep:#084F54; --amber:#B45309;
+    --danger:#9B2D30; --softTeal:#E4F0F0; --softAmber:#F6ECDD; --softDanger:#F3E3E3;
+    --sans:'Space Grotesk',ui-sans-serif,system-ui,-apple-system,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  html,body{background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh}
+  body{display:flex;justify-content:center}
+  #app{width:100%;max-width:28rem;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+    padding-bottom:env(safe-area-inset-bottom)}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  button:active{transform:scale(.98)}
+  input{font-family:inherit}
+  @keyframes livepulse{0%,100%{opacity:1}50%{opacity:.35}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  header{display:flex;align-items:center;gap:12px;padding:20px 20px 12px}
+  .lbl{font-size:14px;color:var(--muted)}
+  .code{font-size:14px;font-weight:600}
+  .divider{width:1px;height:16px;background:var(--line)}
+  .chip{font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px}
+  .chip.m3{background:var(--softTeal);color:var(--tealDeep)}
+  .chip.m1{background:var(--softAmber);color:var(--amber)}
+  .hicons{margin-left:auto;display:flex;gap:4px}
+  .iconbtn{padding:8px;border-radius:10px;color:var(--muted);display:flex}
+
+  main{flex:1;display:flex;flex-direction:column;padding:0 20px 24px}
+  .sub{font-size:14px;color:var(--muted)}
+  .mb1{margin-bottom:4px}.mb2{margin-bottom:8px}.mb3{margin-bottom:12px}.mb4{margin-bottom:16px}.mb5{margin-bottom:20px}
+  .mt-auto{margin-top:auto}
+
+  .banner{margin:0 20px 8px;padding:12px 16px;border-radius:12px;display:flex;align-items:center;gap:12px;
+    background:var(--amber);color:#fff;font-size:14px;font-weight:500}
+  .banner .dot{width:9px;height:9px;border-radius:999px;background:#fff;animation:livepulse 1.4s infinite}
+  .banner .t{margin-left:auto;font-family:var(--mono);font-weight:600}
+
+  .pendingcard{margin-bottom:12px;padding:12px 16px;border-radius:12px;display:flex;align-items:center;gap:12px;
+    background:var(--softAmber);border:1px solid #B4530933;color:var(--amber);font-size:14px;font-weight:500;width:100%}
+  .pendingcard .chev{margin-left:auto}
+  .exportwarn{margin-bottom:12px;padding:12px 16px;border-radius:12px;display:flex;align-items:center;gap:10px;
+    background:var(--softDanger);border:1px solid #9B2D3033;color:var(--danger);font-size:14px;font-weight:600;width:100%}
+  .exportwarn .chev{margin-left:auto}
+
+  .live{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 0}
+  .live .state{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px;font-weight:500;color:var(--amber)}
+  .live .state .dot{width:9px;height:9px;border-radius:999px;background:var(--amber);animation:livepulse 1.4s infinite}
+  .clock{font-family:var(--mono);font-size:clamp(42px,15vw,56px);font-weight:600;line-height:1;letter-spacing:-.02em}
+  .clock.idle{color:var(--line)}
+  .live .small{font-size:12px;color:var(--muted);margin-top:8px;font-family:var(--mono)}
+  .live .ready{font-size:14px;font-weight:500;color:var(--muted);margin-bottom:8px}
+  .live .hint{font-size:12px;color:var(--muted);margin-top:8px}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+  .rung{display:flex;align-items:center;padding:6px 0}
+  .rung .r{width:10px;height:10px;border-radius:999px;margin-right:12px;border:2px solid var(--line);background:transparent}
+  .rung.done .r{background:var(--teal);border-color:var(--teal)}
+  .rung .name{font-size:14px;color:var(--muted);flex:1}
+  .rung.done .name{color:var(--ink)}
+  .rung .time{font-family:var(--mono);font-size:14px;color:var(--line)}
+  .rung.done .time{color:var(--ink)}
+
+  .durrow{display:flex;align-items:baseline;justify-content:space-between;padding:6px 0}
+  .durrow .l{font-size:14px}
+  .durrow .v{font-family:var(--mono);font-weight:500;font-size:16px}
+  .durrow.big .l{font-weight:600}
+  .durrow.big .v{font-weight:700;font-size:22px;color:var(--teal)}
+  .durrow.muted .l,.durrow.muted .v{color:var(--muted)}
+  .hr{height:1px;background:var(--line);margin:8px 0}
+
+  .hero{width:100%;border-radius:16px;background:var(--teal);color:#fff;padding:clamp(20px,6vw,26px) 20px;
+    font-size:clamp(19px,5.2vw,22px);font-weight:600;box-shadow:0 6px 20px rgba(11,110,117,.28);transition:transform .05s}
+  .hero.final{background:var(--tealDeep)}
+  .undo{width:100%;margin-top:10px;padding:11px;border-radius:12px;display:flex;align-items:center;
+    justify-content:center;gap:8px;color:var(--danger);font-size:15px;font-weight:500}
+  .undo.soft{color:var(--muted)}
+
+  .field{margin-bottom:16px}
+  .field .head{display:flex;align-items:center;margin-bottom:8px}
+  .field .head .t{font-size:14px;font-weight:500}
+  .field .head .act{margin-left:auto}
+  .linkbtn{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--teal)}
+  .note{font-size:12px;color:var(--muted);margin-top:4px}
+
+  .seg{display:flex;gap:8px}
+  .seg button{flex:1;padding:12px 6px;border-radius:12px;background:var(--surface);border:1px solid var(--line);
+    color:var(--ink);font-weight:500;font-size:clamp(13px,3.7vw,15px);line-height:1.2}
+  .seg button.active{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{padding:8px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);
+    color:var(--ink);font-size:13px;font-weight:500}
+  .chips button.active{background:var(--amber);border-color:var(--amber);color:#fff}
+
+  .grille{margin-top:8px;border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.55;
+    background:var(--softTeal);color:var(--tealDeep)}
+  .grille div{margin-bottom:4px}
+
+  .primary{width:100%;padding:16px;border-radius:16px;background:var(--teal);color:#fff;font-size:18px;
+    font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+  .primary[disabled]{background:var(--line);opacity:.7}
+  .ghostdanger{width:100%;padding:8px;border-radius:12px;font-size:14px;color:var(--danger)}
+  .center{text-align:center}
+
+  .rowbtns{display:flex;gap:8px;margin-bottom:10px}
+  .rowbtns button{flex:1;padding:12px 0;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    gap:8px;font-weight:500;font-size:14px}
+  .btn-outline{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+  .btn-teal{background:var(--teal);color:#fff}
+
+  .empty{border-radius:16px;padding:32px 16px;text-align:center;font-size:14px;color:var(--muted);
+    background:var(--surface);border:1px dashed var(--line);line-height:1.5}
+
+  .item{border-radius:16px;padding:12px 16px;background:var(--surface);border:1px solid var(--line)}
+  .item.active{background:var(--softAmber);border-color:var(--amber)}
+  .item.clickable{cursor:pointer;width:100%;text-align:left;display:block}
+  .item .top{display:flex;align-items:center;gap:8px}
+  .item .n{font-weight:600}
+  .item .tag{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--softTeal);color:var(--tealDeep)}
+  .item .tag.ab{background:var(--softDanger);color:var(--danger)}
+  .item .meta{font-size:12px;color:var(--muted)}
+  .item .sub2{font-size:12px;color:var(--muted);margin-top:4px}
+  .dotux{width:8px;height:8px;border-radius:999px;background:var(--amber);flex-shrink:0}
+  .flex{display:flex;align-items:center}.gap2{gap:8px}.gap4{gap:16px}
+  .mlauto{margin-left:auto}
+
+  .setup h2{font-size:16px;font-weight:600;margin-bottom:4px}
+  .textinput{width:100%;padding:12px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--line);
+    font-family:var(--mono);font-size:16px;color:var(--ink);outline:none}
+  .textinput:focus{border-color:var(--teal)}
+  .phasecard{width:100%;text-align:left;padding:12px 16px;border-radius:12px;background:var(--surface);
+    border:1px solid var(--line);margin-bottom:8px}
+  .phasecard.active{background:var(--softTeal);border-color:var(--teal)}
+  .phasecard .pc-top{display:flex;align-items:center;gap:8px}
+  .phasecard .radio{width:16px;height:16px;border-radius:999px;flex-shrink:0;border:2px solid var(--line);background:transparent}
+  .phasecard.active .radio{background:var(--teal);border-color:var(--teal)}
+  .phasecard .pc-title{font-weight:600;font-size:14px}
+  .phasecard .pc-sub{font-size:12px;color:var(--muted);margin-top:4px;margin-left:24px}
+  .vtag{margin-top:24px;font-size:11px;color:var(--muted);text-align:center}
+
+  .toast{position:fixed;left:0;right:0;bottom:24px;display:flex;justify-content:center;padding:0 20px;z-index:200}
+  .toast .box{padding:8px 16px;border-radius:999px;font-size:14px;color:#fff;background:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+
+  .redacpanel{margin-top:12px}
+  .redacpanel .top2{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .redacpanel .top2 .dot{width:9px;height:9px;border-radius:999px;background:var(--amber);animation:livepulse 1.4s infinite}
+  .redacpanel .top2 .lab{font-size:14px;font-weight:500;color:var(--amber)}
+  .redacpanel .top2 .t{margin-left:auto;font-family:var(--mono);font-size:22px;font-weight:700;color:var(--ink)}
+  .btn-stop{width:100%;padding:12px;border-radius:12px;background:var(--tealDeep);color:#fff;font-weight:600;
+    font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn-cancel{width:100%;padding:8px;margin-top:4px;font-size:14px;color:var(--danger)}
+  .item .redacactions{display:flex;align-items:center;gap:8px;margin-top:12px}
+  .btn-start{flex:1;padding:12px;border-radius:12px;background:var(--teal);color:#fff;font-weight:600;font-size:15px;
+    display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn-start[disabled]{background:var(--line);opacity:.6}
+  .btn-untimed{padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);
+    color:var(--muted);font-size:12px}
+  .warn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--amber);margin-top:4px}
+
+  /* modale */
+  .overlay{position:fixed;inset:0;background:rgba(20,35,43,.5);display:flex;align-items:flex-end;justify-content:center;
+    z-index:150;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .modal{background:var(--surface);border-radius:18px;max-width:28rem;width:100%;padding:20px;
+    box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .modal h3{font-size:17px;font-weight:600;margin-bottom:8px}
+  .modal p{font-size:14px;color:var(--muted);line-height:1.5}
+  .modal .actions{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+  .m-danger{width:100%;padding:14px;border-radius:12px;background:var(--danger);color:#fff;font-weight:600;font-size:16px}
+  .m-danger[disabled]{background:var(--line);opacity:.7;color:#fff}
+  .m-neutral{width:100%;padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);
+    color:var(--ink);font-weight:500;font-size:15px;text-align:left;display:flex;align-items:center;gap:10px}
+  .m-ghost{width:100%;padding:10px;border-radius:12px;color:var(--muted);font-size:14px}
+
+  @media (max-width:359px){
+    main{padding:0 16px 24px}
+    header{padding:16px 16px 10px;gap:8px}
+    .modal{padding:16px}
+  }
+  svg{display:block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+  "use strict";
+  var STORE="chrono-consultation-web-v1";   /* clé conservée : ne perd pas les données déjà saisies */
+  var APPV="v2";
+  var LONG_REDAC_MS=45*60*1000;
+  var ADVANCE_DEBOUNCE=600;                  /* anti double-appui sur le gros bouton (ms) */
+
+  var COMPLEXITE=[
+    {n:1,t:"Faible charge documentaire : situation connue/inchangée, 1 seul élément à documenter, aucune décision nouvelle."},
+    {n:2,t:"Charge modérée : 2-3 éléments distincts, traitement modifié/introduit, résultats à interpréter."},
+    {n:3,t:"Charge élevée : ≥4 éléments, raisonnement diagnostique à expliciter, situation complexe ou nouvelle."}
+  ];
+  var MOTIFS_NON_TERMINE=["Manque de temps","Manque d'éléments","Autre"];
+  var MOTIFS_NON_IA=["Refus du patient à l'enregistrement","Oubli","Problème technique","Consultation jugée non adaptée","Autre"];
+  var MOTIFS_ABANDON=["Patient non venu","Consultation interrompue"];
+
+  /* ---- icônes SVG inline ---- */
+  function ic(name){
+    var p={
+      list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+      settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+      info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+      undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+      check:'<path d="M20 6 9 17l-5-5"/>',
+      x:'<path d="M18 6 6 18M6 6l12 12"/>',
+      download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
+      copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+      play:'<polygon points="6 3 20 12 6 21 6 3"/>',
+      square:'<rect x="4" y="4" width="16" height="16" rx="2"/>',
+      clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+      pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+      trash:'<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+      chevron:'<path d="M9 18l6-6-6-6"/>',
+      back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+      alert:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
+      mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>'
+    };
+    var sz=({list:20,settings:20,info:14,undo:16,check:20,x:20,download:16,copy:16,play:15,square:16,clock:12,pen:16,trash:16,chevron:18,back:20,alert:13,mail:18})[name]||16;
+    return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p[name]+'</svg>';
+  }
+
+  /* ---- helpers temps ---- */
+  var now=function(){return Date.now();};
+  function pad(n){return String(n).padStart(2,"0");}
+  function fmtClock(ms){if(ms<0)ms=0;var t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=t%60;return h>0?h+":"+pad(m)+":"+pad(s):pad(m)+":"+pad(s);}
+  function fmtTimeOfDay(ts){if(!ts)return"—";var d=new Date(ts);return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());}
+  function fmtDuration(ms){if(ms==null)return"—";var t=Math.round(ms/1000);if(t<60)return t+" s";var m=Math.floor(t/60),s=t%60;if(m<60)return s?m+" min "+s+" s":m+" min";var h=Math.floor(m/60),mm=m%60;return mm?h+" h "+mm+" min":h+" h";}
+  function fmtGap(ms){if(ms==null)return"—";var t=Math.round(ms/1000);if(t<60)return"moins d'1 min";var m=Math.floor(t/60);if(m<60)return m+" min";var h=Math.floor(m/60),mm=m%60;if(h<24)return mm?h+" h "+mm+" min":h+" h";var d=Math.floor(h/24),hh=h%24;return hh?d+" j "+hh+" h":d+" j";}
+  function todayISO(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+  function stampISO(ts){if(!ts)return"";var d=new Date(ts);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes());}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+  /* ---- état ---- */
+  var S={code:"",phase:"M1",coordEmail:"",records:[],current:null,activeRedac:null,counter:1};
+  var view="setup";
+  var draft=defaultDraft();
+  var editDraft=null, editingN=null;
+  var showGrille=false;
+  var modal=null;
+  var lastAdvanceTs=0;
+
+  function defaultDraft(){return{type:"Suivi",cplx:null,statut:"Terminé",motif:null,ia:"Oui",motifIA:null};}
+  function findRec(n){for(var i=0;i<S.records.length;i++)if(S.records[i].n===n)return S.records[i];return null;}
+
+  function load(){
+    try{var raw=localStorage.getItem(STORE);if(raw){var s=JSON.parse(raw);
+      S.code=s.code||"";S.phase=s.phase||"M1";S.coordEmail=s.coordEmail||"";S.records=s.records||[];S.current=s.current||null;
+      S.activeRedac=s.activeRedac||null;S.counter=s.counter||0;}
+    }catch(e){}
+    migrate();
+    view=S.code?"main":"setup";
+  }
+  function migrate(){
+    var maxn=0;
+    S.records.forEach(function(r){
+      if(r.exporte===undefined)r.exporte=false;
+      if(r.etat===undefined)r.etat="complet";
+      if(r.motif_abandon===undefined)r.motif_abandon="";
+      if(r.uid===undefined)r.uid=(r.code||S.code||"")+"-"+(r.ouverture||r.n);
+      if(r.version===undefined)r.version="v1";
+      if(typeof r.n==="number"&&r.n>maxn)maxn=r.n;
+    });
+    S.counter=Math.max(S.counter||0,maxn+1,1);
+  }
+  function save(){try{localStorage.setItem(STORE,JSON.stringify({code:S.code,phase:S.phase,coordEmail:S.coordEmail,records:S.records,current:S.current,activeRedac:S.activeRedac,counter:S.counter}));}catch(e){}}
+
+  function pending(){return S.records.filter(function(r){return r.cr_status==="a_finir";});}
+  function unexported(){return S.records.filter(function(r){return !r.exporte;}).length;}
+  function step(){var c=S.current;if(!c)return"idle";if(!c.arrivee)return"prep";if(!c.sortie)return"consult";if(!c.cloture)return"final";return"done";}
+
+  /* ---- chronométrage ---- */
+  function advance(){
+    if(S.activeRedac)return toast("Terminez d'abord la rédaction en cours");
+    var t=now();
+    if(t-lastAdvanceTs<ADVANCE_DEBOUNCE)return;   /* ignore un 2e appui trop rapproché */
+    lastAdvanceTs=t;
+    var c=S.current;
+    if(!c){S.current={ouverture:t};}
+    else if(!c.arrivee){c.arrivee=t;}
+    else if(!c.sortie){c.sortie=t;}
+    else if(!c.cloture){c.cloture=t;view="summary";}
+    save();render();
+  }
+  function undoLast(){var c=S.current;if(!c)return;
+    if(c.sortie){S.current={ouverture:c.ouverture,arrivee:c.arrivee};}
+    else if(c.arrivee){S.current={ouverture:c.ouverture};}
+    else{S.current=null;}
+    save();render();
+  }
+
+  /* ---- imprévus : annuler / abandonner la consultation en cours ---- */
+  function cancelConsultMenu(){
+    openModal({title:"Annuler cette consultation",message:"Que s'est-il passé ? Un patient non venu ou une interruption sont tracés dans le journal ; une erreur de manipulation supprime sans trace.",
+      choices:[
+        {label:"Patient non venu",icon:"alert",onChoose:function(){abandonCurrent("Patient non venu");}},
+        {label:"Consultation interrompue",icon:"alert",onChoose:function(){abandonCurrent("Consultation interrompue");}},
+        {label:"Erreur de manipulation (supprimer)",danger:true,icon:"trash",onChoose:function(){discardCurrent();toast("Consultation annulée");}}
+      ]});
+  }
+  function abandonCurrent(motif){
+    var c=S.current;if(!c)return;
+    var rec={n:S.counter,uid:S.code+"-"+c.ouverture,version:APPV,date:todayISO(),code:S.code,phase:S.phase,
+      ouverture:c.ouverture,arrivee:c.arrivee||null,sortie:c.sortie||null,cloture:null,
+      prep_ms:null,consult_ms:null,final_ms:null,total_ms:null,
+      type:"",complexite:"",statut:"",motif:"",usage_ia:"",motif_ia:"",
+      cr_status:"",add_ms:null,red_start:null,red_end:null,red_untimed:false,
+      etat:"abandon",motif_abandon:motif,exporte:false};
+    S.counter++;S.records.push(rec);S.current=null;draft=defaultDraft();showGrille=false;view="main";
+    save();render();toast("Consultation n°"+rec.n+" — "+motif);
+  }
+
+  /* ---- enregistrement d'une consultation complète ---- */
+  function canSave(){return draft.type&&draft.cplx&&draft.statut&&(draft.statut==="Terminé"||draft.motif)&&(S.phase==="M1"||(draft.ia&&(draft.ia==="Oui"||draft.motifIA)));}
+  function saveRecord(){
+    if(!canSave())return;var c=S.current,termine=draft.statut==="Terminé";
+    var rec={n:S.counter,uid:S.code+"-"+c.ouverture,version:APPV,date:todayISO(),code:S.code,phase:S.phase,
+      ouverture:c.ouverture,arrivee:c.arrivee,sortie:c.sortie,cloture:c.cloture,
+      prep_ms:c.arrivee-c.ouverture,consult_ms:c.sortie-c.arrivee,final_ms:c.cloture-c.sortie,total_ms:c.cloture-c.ouverture,
+      type:draft.type,complexite:draft.cplx,statut:draft.statut,motif:termine?"":draft.motif,
+      usage_ia:S.phase==="M3"?draft.ia:"",motif_ia:(S.phase==="M3"&&draft.ia==="Non")?draft.motifIA:"",
+      cr_status:termine?"fait":"a_finir",add_ms:termine?0:null,red_start:null,red_end:null,red_untimed:false,
+      etat:"complet",motif_abandon:"",exporte:false};
+    S.counter++;S.records.push(rec);S.current=null;draft=defaultDraft();showGrille=false;view="main";
+    save();render();toast(termine?("Consultation n°"+rec.n+" enregistrée"):("n°"+rec.n+" enregistrée — CR à rédiger"));
+  }
+  function discardCurrent(){S.current=null;draft=defaultDraft();showGrille=false;view="main";save();render();}
+
+  /* ---- correction / suppression d'un enregistrement ---- */
+  function enterEdit(n){
+    var r=findRec(n);if(!r)return;editingN=n;showGrille=false;
+    if(r.etat==="abandon"){editDraft={motif_abandon:r.motif_abandon};}
+    else{editDraft={type:r.type,cplx:r.complexite,statut:r.statut,motif:r.motif,ia:r.usage_ia,motifIA:r.motif_ia};}
+    view="edit";render();
+  }
+  function canSaveEdit(){
+    var r=findRec(editingN);if(!r)return false;
+    if(r.etat==="abandon")return !!editDraft.motif_abandon;
+    return editDraft.type&&editDraft.cplx&&(r.statut==="Terminé"||editDraft.motif)&&(S.phase==="M1"||(editDraft.ia&&(editDraft.ia==="Oui"||editDraft.motifIA)));
+  }
+  function saveEdit(){
+    var r=findRec(editingN);if(!r||!canSaveEdit())return;
+    if(r.etat==="abandon"){r.motif_abandon=editDraft.motif_abandon;}
+    else{
+      r.type=editDraft.type;r.complexite=editDraft.cplx;
+      if(r.statut!=="Terminé")r.motif=editDraft.motif;
+      if(r.phase==="M3"){r.usage_ia=editDraft.ia;r.motif_ia=(editDraft.ia==="Non")?editDraft.motifIA:"";}
+    }
+    r.modifie_le=now();r.exporte=false;   /* une modif après export doit être ré-exportée */
+    editingN=null;editDraft=null;view="journal";save();render();toast("Enregistrement n°"+r.n+" modifié");
+  }
+  function deleteRecord(n){
+    var r=findRec(n);if(!r)return;
+    openModal({title:"Supprimer l'enregistrement n°"+n+" ?",danger:true,confirmLabel:"Supprimer définitivement",
+      message:(r.exporte?"":"⚠ Cet enregistrement n'a pas encore été exporté — il sera définitivement perdu. ")+"Cette action est irréversible.",
+      onConfirm:function(){S.records=S.records.filter(function(x){return x.n!==n;});
+        if(S.activeRedac&&S.activeRedac.n===n)S.activeRedac=null;
+        editingN=null;editDraft=null;view="journal";save();render();toast("Enregistrement n°"+n+" supprimé");}});
+  }
+
+  /* ---- rédaction différée du CR ---- */
+  function startRedac(n){if(S.current)return toast("Terminez d'abord la consultation en cours");S.activeRedac={n:n,start:now()};save();render();}
+  function cancelRedac(){S.activeRedac=null;save();render();}
+  function finishRedac(){
+    if(!S.activeRedac)return;var end=now(),dur=end-S.activeRedac.start,ar=S.activeRedac;
+    var commit=function(){
+      S.records=S.records.map(function(r){return r.n===ar.n?Object.assign({},r,{cr_status:"fait",red_start:ar.start,red_end:end,add_ms:dur,red_untimed:false,exporte:false}):r;});
+      S.activeRedac=null;save();render();toast("CR n°"+ar.n+" rédigé — "+fmtDuration(dur));
+    };
+    if(dur>LONG_REDAC_MS){
+      openModal({title:"Durée inhabituelle",message:"La séance de rédaction dure "+fmtDuration(dur)+". Si vous aviez oublié d'arrêter le chrono, annulez. Sinon, enregistrez.",
+        confirmLabel:"Enregistrer "+fmtDuration(dur),onConfirm:commit});
+    }else commit();
+  }
+  function markUntimed(n){
+    openModal({title:"CR rédigé sans chronométrage",message:"Le temps de rédaction de ce CR ne sera pas mesuré (il sera marqué « non chronométré » dans les données). Confirmer ?",
+      confirmLabel:"Marquer rédigé",onConfirm:function(){
+        S.records=S.records.map(function(r){return r.n===n?Object.assign({},r,{cr_status:"fait",add_ms:null,red_untimed:true,exporte:false}):r;});
+        save();render();toast("CR n°"+n+" marqué rédigé (sans chrono)");}});
+  }
+
+  /* ---- CSV ---- */
+  function csvcell(v){v=String(v==null?"":v);if(/[";\n]/.test(v))return '"'+v.replace(/"/g,'""')+'"';return v;}
+  function buildCSV(){
+    var head=["enregistrement_id","version_app","code_praticien","phase","date","etat","motif_abandon","n",
+      "h_ouverture","h_arrivee","h_sortie","h_cloture",
+      "preparation_s","consultation_s","finalisation_s","total_dossier_s","cr_statut",
+      "temps_additionnel_redaction_s","redaction_chronometree","redaction_debut","redaction_fin",
+      "delai_cloture_redaction_s","type","complexite","motif_non_termine","usage_ia","motif_non_usage_ia"];
+    var rows=S.records.map(function(r){
+      if(r.etat==="abandon"){
+        return [r.uid,r.version||APPV,r.code,r.phase,r.date,"abandon",r.motif_abandon,r.n,
+          fmtTimeOfDay(r.ouverture),fmtTimeOfDay(r.arrivee),fmtTimeOfDay(r.sortie),fmtTimeOfDay(r.cloture),
+          "","","","","","","","","","","","","","",""];
+      }
+      var delai=r.red_start?Math.round((r.red_start-r.cloture)/1000):"";
+      var addS=r.add_ms==null?"":Math.round(r.add_ms/1000);
+      var chrono=r.cr_status!=="fait"?"":(r.red_untimed?"non":(r.red_start?"oui":"pendant_consult"));
+      return [r.uid,r.version||APPV,r.code,r.phase,r.date,"complet","",r.n,
+        fmtTimeOfDay(r.ouverture),fmtTimeOfDay(r.arrivee),fmtTimeOfDay(r.sortie),fmtTimeOfDay(r.cloture),
+        Math.round(r.prep_ms/1000),Math.round(r.consult_ms/1000),Math.round(r.final_ms/1000),Math.round(r.total_ms/1000),
+        r.cr_status==="fait"?"termine":"a_finir",addS,chrono,stampISO(r.red_start),stampISO(r.red_end),delai,
+        r.type,r.complexite,r.motif,r.usage_ia,r.motif_ia];
+    });
+    return [head].concat(rows).map(function(l){return l.map(csvcell).join(";");}).join("\n");
+  }
+  function markAllExported(){S.records.forEach(function(r){r.exporte=true;});save();}
+  function copyCSV(){
+    if(S.records.length===0)return toast("Aucune donnée à exporter");
+    var txt=buildCSV();
+    var ok=function(){markAllExported();render();toast("Données copiées ("+S.records.length+" enregistrements)");};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(function(){fallbackCopy(txt,ok);});}
+    else fallbackCopy(txt,ok);
+  }
+  function fallbackCopy(txt,ok){try{var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);ok();}catch(e){toast("Copie impossible");}}
+  function fileName(){return "recueil_"+S.phase+"_"+S.code.replace(/[^\w-]/g,"")+"_"+todayISO()+".csv";}
+  function saveBlob(){var blob=new Blob(["\ufeff"+buildCSV()],{type:"text/csv;charset=utf-8"});var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");a.href=url;a.download=fileName();document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
+  function downloadCSV(){
+    if(S.records.length===0)return toast("Aucune donnée à exporter");
+    try{saveBlob();markAllExported();render();toast("Fichier exporté ("+S.records.length+" enregistrements)");}
+    catch(e){toast("Téléchargement indisponible — utilisez Copier");}
+  }
+  function emailCSV(){
+    if(S.records.length===0)return toast("Aucune donnée à exporter");
+    var subject="Recueil "+S.phase+" — "+S.code+" — "+todayISO();
+    var to=S.coordEmail||"";
+    try{
+      if(navigator.canShare){
+        var file=new File(["\ufeff"+buildCSV()],fileName(),{type:"text/csv"});
+        if(navigator.canShare({files:[file]})){
+          navigator.share({files:[file],title:subject,text:"Données de recueil ("+S.records.length+" enregistrements)"+(to?" — à envoyer à "+to:"")})
+            .then(function(){markAllExported();render();toast("Partagé — vérifiez l'envoi du mail");})
+            .catch(function(err){if(err&&err.name==="AbortError")return;emailFallback(subject,to);});
+          return;
+        }
+      }
+    }catch(e){}
+    emailFallback(subject,to);
+  }
+  function emailFallback(subject,to){
+    var csv=buildCSV();
+    if(csv.length<1400){
+      var body="Données de recueil ci-dessous (CSV, séparateur « ; ») :\n\n"+csv;
+      markAllExported();
+      window.location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+      render();
+    }else{
+      try{saveBlob();markAllExported();render();toast("Fichier téléchargé — joignez-le à votre mail"+(to?" pour "+to:""));}
+      catch(e){toast("Export indisponible — utilisez Copier");}
+    }
+  }
+
+  /* ---- effacement sécurisé du journal ---- */
+  function clearJournalFlow(){
+    var ux=unexported();
+    if(ux>0){
+      openModal({title:"Attention — données non exportées",danger:true,confirmLabel:"Tout effacer",match:"EFFACER",
+        requireText:"Tapez EFFACER pour confirmer",
+        message:"Vous avez <b>"+ux+" enregistrement"+(ux>1?"s":"")+" non exporté"+(ux>1?"s":"")+"</b>. En effaçant, "+(ux>1?"ils seront":"il sera")+" définitivement perdu"+(ux>1?"s":"")+". Exportez d'abord si vous voulez les conserver.",
+        onConfirm:doClear});
+    }else{
+      openModal({title:"Effacer le journal ?",danger:true,confirmLabel:"Effacer",
+        message:"Toutes les données ont été exportées. Le journal sera vidé (la numérotation des consultations se poursuivra).",
+        onConfirm:doClear});
+    }
+  }
+  function doClear(){S.records=[];S.activeRedac=null;save();render();toast("Journal effacé");}
+
+  /* ---- toast ---- */
+  var toastTimer=null;
+  function toast(msg){
+    var old=document.querySelector(".toast");if(old)old.remove();
+    var el=document.createElement("div");el.className="toast";el.innerHTML='<div class="box">'+esc(msg)+'</div>';
+    document.body.appendChild(el);clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.remove();},2600);
+  }
+
+  /* ---- modale ---- */
+  function openModal(cfg){modal=cfg;render();}
+  function closeModal(){modal=null;render();}
+  function modalHTML(){
+    if(!modal)return"";
+    var m=modal,h='<div class="overlay" data-action="modal-bg"><div class="modal">';
+    h+='<h3>'+esc(m.title)+'</h3>';
+    if(m.message)h+='<p>'+m.message+'</p>';
+    h+='<div class="actions">';
+    if(m.choices){
+      m.choices.forEach(function(ch,i){
+        h+='<button class="'+(ch.danger?"m-danger":"m-neutral")+'" data-action="modal-choice" data-idx="'+i+'">'+(ch.icon&&!ch.danger?ic(ch.icon):"")+esc(ch.label)+'</button>';
+      });
+      h+='<button class="m-ghost" data-action="modal-cancel">Retour</button>';
+    }else{
+      if(m.requireText)h+='<input id="modalText" class="textinput" placeholder="'+esc(m.requireText)+'" autocomplete="off" autocapitalize="characters" style="margin-bottom:12px" />';
+      h+='<button id="modalConfirm" class="'+(m.danger?"m-danger":"primary")+'" data-action="modal-confirm"'+(m.match?" disabled":"")+'>'+esc(m.confirmLabel||"Confirmer")+'</button>';
+      h+='<button class="m-ghost" data-action="modal-cancel">Annuler</button>';
+    }
+    h+='</div></div></div>';
+    return h;
+  }
+
+  /* ---- rendu : chrome ---- */
+  function headerHTML(){
+    return '<header>'+
+      '<span class="lbl">Praticien</span><span class="code">'+esc(S.code||"—")+'</span>'+
+      '<span class="divider"></span>'+
+      '<span class="chip '+(S.phase==="M3"?"m3":"m1")+'">'+(S.phase==="M1"?"M1 · Contrôle":"M3 · Intervention")+'</span>'+
+      '<div class="hicons">'+
+        '<button class="iconbtn" data-action="go-journal" aria-label="Journal">'+ic("list")+'</button>'+
+        '<button class="iconbtn" data-action="go-settings" aria-label="Réglages">'+ic("settings")+'</button>'+
+      '</div></header>';
+  }
+  function bannerHTML(){
+    if(!S.activeRedac||view==="queue")return"";
+    return '<button class="banner" data-action="go-queue">'+
+      '<span class="dot"></span><span>Rédaction du CR n°'+S.activeRedac.n+' en cours</span>'+
+      '<span class="t" data-redac-clock>'+fmtClock(now()-S.activeRedac.start)+'</span></button>';
+  }
+
+  function viewSetup(settings){
+    return '<main class="setup">'+
+      '<h2>'+(settings?"Réglages":"Avant de commencer")+'</h2>'+
+      '<div class="sub mb5">Ces réglages ne sont demandés qu\'une fois par session.</div>'+
+      '<div class="field"><div class="head"><span class="t">Code praticien</span></div>'+
+        '<input id="codeInput" class="textinput" placeholder="ex. DR-014" value="'+esc(S.code)+'" autocomplete="off" /></div>'+
+      '<div class="field"><div class="head"><span class="t">Phase de l\'expérimentation</span></div>'+
+        phaseCard("M1","M1 — Phase contrôle","Consultations sans l\'outil d\'IA")+
+        phaseCard("M3","M3 — Phase intervention","Consultations avec l\'outil d\'IA")+'</div>'+
+      '<div class="field"><div class="head"><span class="t">E-mail du coordinateur (optionnel)</span></div>'+
+        '<input id="coordInput" class="textinput" placeholder="coordinateur@chu.fr" value="'+esc(S.coordEmail||"")+'" inputmode="email" autocapitalize="off" autocorrect="off" autocomplete="off" />'+
+        '<div class="note">Pré-remplira le destinataire lors de l\'envoi des données par mail.</div></div>'+
+      '<button class="primary mt-auto" data-action="setup-done">'+(settings?"Enregistrer":"Commencer le recueil")+'</button>'+
+      '<div class="vtag">Recueil chronométrique · '+APPV+'</div>'+
+      '</main>';
+  }
+  function phaseCard(ph,title,sub){
+    var a=S.phase===ph;
+    return '<button class="phasecard'+(a?" active":"")+'" data-action="set-phase" data-phase="'+ph+'">'+
+      '<div class="pc-top"><span class="radio"></span><span class="pc-title">'+title+'</span></div>'+
+      '<div class="pc-sub">'+sub+'</div></button>';
+  }
+
+  function viewMain(){
+    var c=S.current,st=step();var html='<main>';
+    var pend=pending(),ux=unexported();
+    if(pend.length>0&&!S.activeRedac){
+      html+='<button class="pendingcard" data-action="go-queue">'+ic("pen")+
+        '<span>'+pend.length+' CR à rédiger</span><span class="chev mlauto">'+ic("chevron")+'</span></button>';
+    }
+    if(ux>0){
+      html+='<button class="exportwarn" data-action="go-journal">'+ic("alert")+
+        '<span>'+ux+' enregistrement'+(ux>1?"s":"")+' non exporté'+(ux>1?"s":"")+'</span>'+
+        '<span class="chev">'+ic("chevron")+'</span></button>';
+    }
+    html+='<div class="sub mb1">Consultation n°'+S.counter+'</div>';
+    html+='<div class="live">';
+    if(c){
+      var liveLabel={prep:"Préparation du dossier",consult:"Patient présent",final:"Finalisation"}[st];
+      var last=c.sortie||c.arrivee||c.ouverture;
+      html+='<div class="state"><span class="dot"></span>'+liveLabel+'</div>'+
+        '<div class="clock" id="segClock">'+fmtClock(now()-last)+'</div>'+
+        '<div class="small">dossier ouvert depuis <span id="totalClock">'+fmtClock(now()-c.ouverture)+'</span></div>';
+    }else{
+      html+='<div class="ready">Prêt</div><div class="clock idle">00:00</div>'+
+        '<div class="hint">Appuyez à l\'ouverture du dossier</div>';
+    }
+    html+='</div>';
+    if(c){
+      html+='<div class="card mb5">'+
+        rung("Dossier ouvert",c.ouverture,true)+
+        rung("Patient arrivé",c.arrivee,!!c.arrivee)+
+        rung("Patient parti",c.sortie,!!c.sortie)+
+        rung("Dossier clôturé",c.cloture,!!c.cloture)+'</div>';
+    }
+    var lbl={idle:"Ouvrir le dossier",prep:"Patient arrivé",consult:"Patient parti",final:"Clôturer le dossier"}[st];
+    html+='<div class="mt-auto"><button class="hero'+(st==="final"?" final":"")+'" data-action="advance">'+lbl+'</button>';
+    if(c){
+      html+='<button class="undo" data-action="undo">'+ic("undo")+' Annuler le dernier point</button>';
+      html+='<button class="undo soft" data-action="cancel-consult">'+ic("x")+' Annuler la consultation</button>';
+    }
+    html+='</div></main>';
+    return html;
+  }
+  function rung(name,ts,done){
+    return '<div class="rung'+(done?" done":"")+'"><span class="r"></span><span class="name">'+name+'</span>'+
+      '<span class="time">'+fmtTimeOfDay(ts)+'</span></div>';
+  }
+
+  function viewSummary(){
+    var c=S.current;if(!c||!c.cloture)return viewMain();
+    var d={prep:c.arrivee-c.ouverture,consult:c.sortie-c.arrivee,final:c.cloture-c.sortie,total:c.cloture-c.ouverture};
+    var html='<main>';
+    html+='<div class="sub mb3">Consultation n°'+S.counter+' — durées enregistrées</div>';
+    html+='<div class="card mb5">'+
+      durrow("Préparation",d.prep,"")+durrow("Consultation",d.consult,"big")+durrow("Finalisation",d.final,"")+
+      '<div class="hr"></div>'+durrow("Total dossier",d.total,"muted")+'</div>';
+    html+=field("Type de consultation","",seg([["1ère","1ère"],["Suivi","Suivi"]],draft.type,"set-type"));
+    var grilleBtn='<button class="linkbtn" data-action="toggle-grille">'+ic("info")+' grille</button>';
+    var cplxInner=seg([[1,"1"],[2,"2"],[3,"3"]],draft.cplx,"set-cplx");
+    if(showGrille)cplxInner+=grilleHTML();
+    html+=field("Complexité",grilleBtn,cplxInner);
+    var crInner=seg([["Terminé","Terminé"],["À finir plus tard","À finir plus tard"]],draft.statut,"set-statut");
+    if(draft.statut==="À finir plus tard"){
+      crInner+='<div class="note mb2" style="margin-top:8px">La consultation ira dans « CR à rédiger ». Vous chronométrerez la rédaction plus tard.</div>'+
+        chips(MOTIFS_NON_TERMINE,draft.motif,"set-motif");
+    }
+    html+=field("Compte rendu","",crInner);
+    if(S.phase==="M3"){
+      var iaInner=seg([["Oui","Oui"],["Non","Non"]],draft.ia,"set-ia");
+      if(draft.ia==="Non")iaInner+='<div style="margin-top:8px">'+chips(MOTIFS_NON_IA,draft.motifIA,"set-motifia")+'</div>';
+      html+=field("Usage de l'outil d'IA","",iaInner);
+    }
+    var ok=canSave();
+    html+='<div class="mt-auto" style="margin-top:16px">'+
+      '<button class="primary" data-action="save-record"'+(ok?"":" disabled")+'>'+ic("check")+' Enregistrer la consultation</button>';
+    if(!ok)html+='<div class="note center" style="margin-top:6px">Renseignez type, complexité, statut du CR'+(S.phase==="M3"?" et usage de l\'IA":"")+'.</div>';
+    html+='<button class="ghostdanger" data-action="cancel-consult" style="margin-top:8px">Annuler cette consultation</button></div>';
+    html+='</main>';return html;
+  }
+
+  function viewEdit(){
+    var r=findRec(editingN);if(!r)return viewJournal();
+    var html='<main><div class="flex mb3">'+
+      '<button class="iconbtn" data-action="go-journal" aria-label="Retour">'+ic("back")+'</button>'+
+      '<div class="setup" style="margin-left:4px"><h2 style="margin:0">Modifier n°'+r.n+'</h2></div></div>';
+    if(r.etat==="abandon"){
+      html+='<div class="card mb4"><div class="durrow"><span class="l">Consultation</span><span class="v" style="color:var(--danger);font-family:var(--sans);font-weight:600">Abandonnée</span></div>'+
+        '<div class="note">Ouverte le '+stampISO(r.ouverture)+'</div></div>';
+      html+=field("Motif de l'abandon","",chips(MOTIFS_ABANDON,editDraft.motif_abandon,"edit-set-abandon"));
+    }else{
+      html+='<div class="card mb4">'+
+        durrow("Préparation",r.prep_ms,"")+durrow("Consultation",r.consult_ms,"big")+durrow("Finalisation",r.final_ms,"")+
+        '<div class="hr"></div>'+durrow("Total dossier",r.total_ms,"muted")+
+        '<div class="note" style="margin-top:6px">Les horaires et durées ne sont pas modifiables (ils sont mesurés automatiquement).</div></div>';
+      html+=field("Type de consultation","",seg([["1ère","1ère"],["Suivi","Suivi"]],editDraft.type,"edit-set-type"));
+      var grilleBtn='<button class="linkbtn" data-action="toggle-grille">'+ic("info")+' grille</button>';
+      var cplxInner=seg([[1,"1"],[2,"2"],[3,"3"]],editDraft.cplx,"edit-set-cplx");
+      if(showGrille)cplxInner+=grilleHTML();
+      html+=field("Complexité",grilleBtn,cplxInner);
+      if(r.statut==="À finir plus tard")
+        html+=field("Motif (CR non terminé)","",chips(MOTIFS_NON_TERMINE,editDraft.motif,"edit-set-motif"));
+      if(r.phase==="M3"){
+        var iaInner=seg([["Oui","Oui"],["Non","Non"]],editDraft.ia,"edit-set-ia");
+        if(editDraft.ia==="Non")iaInner+='<div style="margin-top:8px">'+chips(MOTIFS_NON_IA,editDraft.motifIA,"edit-set-motifia")+'</div>';
+        html+=field("Usage de l'outil d'IA","",iaInner);
+      }
+    }
+    var ok=canSaveEdit();
+    html+='<div class="mt-auto" style="margin-top:16px">'+
+      '<button class="primary" data-action="save-edit"'+(ok?"":" disabled")+'>'+ic("check")+' Enregistrer les modifications</button>'+
+      '<button class="ghostdanger" data-action="delete-record" data-n="'+r.n+'" style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px">'+ic("trash")+' Supprimer cet enregistrement</button>'+
+      '</div></main>';
+    return html;
+  }
+
+  function grilleHTML(){
+    var g='<div class="grille">';
+    COMPLEXITE.forEach(function(x){g+='<div><b>Niveau '+x.n+'.</b> '+x.t+'</div>';});
+    g+='<div><b>Règle.</b> En cas de doute, retenir le niveau supérieur.</div></div>';return g;
+  }
+  function durrow(l,ms,mod){return '<div class="durrow '+mod+'"><span class="l">'+l+'</span><span class="v">'+fmtDuration(ms)+'</span></div>';}
+  function field(label,action,inner){
+    return '<div class="field"><div class="head"><span class="t">'+label+'</span>'+(action?'<span class="act">'+action+'</span>':'')+'</div>'+inner+'</div>';
+  }
+  function seg(opts,val,action){
+    var h='<div class="seg">';opts.forEach(function(o){var v=o[0],lab=o[1];h+='<button class="'+(val===v?"active":"")+'" data-action="'+action+'" data-val="'+esc(String(v))+'">'+lab+'</button>';});return h+'</div>';
+  }
+  function chips(opts,val,action){
+    var h='<div class="chips">';opts.forEach(function(o){h+='<button class="'+(val===o?"active":"")+'" data-action="'+action+'" data-val="'+esc(o)+'">'+esc(o)+'</button>';});return h+'</div>';
+  }
+
+  function viewQueue(){
+    var pend=pending(),ar=S.activeRedac;
+    var html='<main><div class="flex mb3"><div class="setup"><h2 style="margin:0">CR à rédiger</h2></div>'+
+      '<button class="iconbtn mlauto" data-action="go-main">'+ic("x")+'</button></div>';
+    if(pend.length===0&&!ar){
+      html+='<div class="empty">Aucun CR en attente. Tout est à jour.</div>';
+    }else{
+      html+='<div style="display:flex;flex-direction:column;gap:12px">';
+      pend.slice().reverse().forEach(function(r){
+        var isActive=ar&&ar.n===r.n;
+        html+='<div class="item'+(isActive?" active":"")+'">'+
+          '<div class="top"><span class="n">n°'+r.n+'</span><span class="tag">'+esc(r.type)+'</span>'+
+            '<span class="meta">compl. '+r.complexite+'</span></div>'+
+          '<div class="sub2">Clôturé '+stampISO(r.cloture)+' · consultation '+fmtDuration(r.consult_ms)+(r.motif?" · "+esc(r.motif):"")+'</div>';
+        if(isActive){
+          html+='<div class="redacpanel"><div class="top2"><span class="dot"></span><span class="lab">Rédaction en cours</span>'+
+            '<span class="t" data-redac-clock>'+fmtClock(now()-ar.start)+'</span></div>'+
+            '<button class="btn-stop" data-action="finish-redac">'+ic("square")+' Terminer la rédaction</button>'+
+            '<button class="btn-cancel" data-action="cancel-redac">Annuler (chrono lancé par erreur)</button></div>';
+        }else{
+          var dis=(ar||S.current)?" disabled":"";
+          html+='<div class="redacactions">'+
+            '<button class="btn-start" data-action="start-redac" data-n="'+r.n+'"'+dis+'>'+ic("play")+' Démarrer la rédaction</button>'+
+            '<button class="btn-untimed" data-action="mark-untimed" data-n="'+r.n+'">sans chrono</button></div>';
+        }
+        html+='</div>';
+      });
+      if(S.current)html+='<div class="warn">'+ic("alert")+' Consultation en cours : terminez-la avant de rédiger.</div>';
+      html+='</div>';
+    }
+    return html+'</main>';
+  }
+
+  function viewJournal(){
+    var ux=unexported();
+    var html='<main><div class="flex mb3"><div class="setup"><h2 style="margin:0">Journal — '+S.records.length+' enregistrement'+(S.records.length>1?"s":"")+'</h2></div>'+
+      '<button class="iconbtn mlauto" data-action="go-main">'+ic("x")+'</button></div>';
+    if(S.records.length===0){
+      html+='<div class="empty">Aucun enregistrement.<br>Revenez au chronomètre pour commencer.</div>';
+    }else{
+      html+='<button class="primary" data-action="email-csv" style="margin-bottom:10px">'+ic("mail")+' Envoyer par mail</button>';
+      html+='<div class="rowbtns">'+
+        '<button class="btn-outline" data-action="copy-csv">'+ic("copy")+' Copier</button>'+
+        '<button class="btn-outline" data-action="download-csv">'+ic("download")+' Télécharger</button></div>';
+      html+='<div class="note mb3" style="color:'+(ux>0?"var(--amber)":"var(--muted)")+'">'+
+        (ux>0?(ux+" enregistrement"+(ux>1?"s":"")+" non exporté"+(ux>1?"s":"")+" · exportez puis transmettez au coordinateur"):"Tout est exporté ✓")+'</div>';
+      html+='<div style="display:flex;flex-direction:column;gap:8px">';
+      S.records.slice().reverse().forEach(function(r){
+        var uxdot=r.exporte?"":'<span class="dotux"></span>';
+        if(r.etat==="abandon"){
+          html+='<button class="item clickable" data-action="edit-record" data-n="'+r.n+'">'+
+            '<div class="top">'+uxdot+'<span class="n">n°'+r.n+'</span><span class="tag ab">Abandon</span>'+
+              '<span class="meta mlauto">'+esc(r.motif_abandon)+'</span><span style="color:var(--muted)">'+ic("pen")+'</span></div>'+
+            '<div class="sub2">Ouverte '+stampISO(r.ouverture)+'</div></button>';
+          return;
+        }
+        var crTxt;
+        if(r.cr_status==="a_finir")crTxt='<span style="color:var(--amber)">CR à rédiger</span>';
+        else if(r.red_untimed)crTxt='<span style="color:var(--muted)">CR rédigé (sans chrono)</span>';
+        else if(r.add_ms>0)crTxt='<span style="color:var(--amber);font-family:var(--mono)">+'+fmtDuration(r.add_ms)+' CR</span>';
+        else crTxt='<span style="color:var(--muted)">CR pendant consult.</span>';
+        var iaTxt=r.phase==="M3"?'<span class="meta" style="color:'+(r.usage_ia==="Oui"?"var(--teal)":"var(--amber)")+'">IA '+(r.usage_ia==="Oui"?"oui":"non")+'</span>':'';
+        html+='<button class="item clickable" data-action="edit-record" data-n="'+r.n+'">'+
+          '<div class="top">'+uxdot+'<span class="n">n°'+r.n+'</span><span class="tag">'+esc(r.type)+'</span>'+
+            '<span class="meta">compl. '+r.complexite+'</span>'+
+            '<span class="mlauto" style="color:var(--muted)">'+ic("pen")+'</span></div>'+
+          '<div class="flex gap4" style="margin-top:8px;font-size:14px">'+
+          '<span style="font-family:var(--mono)">'+ic("clock")+' '+fmtDuration(r.consult_ms)+'</span>'+crTxt+
+          (iaTxt?'<span class="mlauto">'+iaTxt+'</span>':'')+'</div></button>';
+      });
+      html+='</div>';
+      html+='<button class="ghostdanger" data-action="clear-journal" style="margin-top:20px;width:auto;padding:8px 0">Effacer le journal</button>';
+    }
+    return html+'</main>';
+  }
+
+  function render(){
+    var app=document.getElementById("app");
+    var body;
+    if(view==="setup")body=viewSetup(false);
+    else if(view==="settings")body=viewSetup(true);
+    else if(view==="main")body=viewMain();
+    else if(view==="summary")body=viewSummary();
+    else if(view==="edit")body=viewEdit();
+    else if(view==="queue")body=viewQueue();
+    else if(view==="journal")body=viewJournal();
+    else body=viewMain();
+    var chrome=(view==="setup")?"":headerHTML()+bannerHTML();
+    app.innerHTML=chrome+body+modalHTML();
+  }
+
+  /* horloge live : mise à jour ciblée sans re-render */
+  setInterval(function(){
+    var c=S.current;
+    if(c&&!c.cloture&&view==="main"){
+      var seg=document.getElementById("segClock");var last=c.sortie||c.arrivee||c.ouverture;
+      if(seg)seg.textContent=fmtClock(now()-last);
+      var tot=document.getElementById("totalClock");if(tot)tot.textContent=fmtClock(now()-c.ouverture);
+    }
+    if(S.activeRedac){
+      var els=document.querySelectorAll("[data-redac-clock]");
+      for(var i=0;i<els.length;i++)els[i].textContent=fmtClock(now()-S.activeRedac.start);
+    }
+  },250);
+
+  /* saisie dans la modale (confirmation par mot-clé) */
+  document.addEventListener("input",function(e){
+    if(e.target&&e.target.id==="modalText"&&modal&&modal.match){
+      var ok=e.target.value.trim().toUpperCase()===modal.match;
+      var btn=document.getElementById("modalConfirm");if(btn)btn.disabled=!ok;
+    }
+  });
+
+  /* délégation d'événements */
+  document.addEventListener("click",function(e){
+    var el=e.target.closest?e.target.closest("[data-action]"):null;
+    if(!el)return;
+    var a=el.dataset.action;
+    /* modale */
+    if(a==="modal-bg"){if(e.target.classList&&e.target.classList.contains("overlay"))closeModal();return;}
+    if(a==="modal-cancel"){closeModal();return;}
+    if(a==="modal-confirm"){var cb=modal&&modal.onConfirm;closeModal();if(cb)cb();return;}
+    if(a==="modal-choice"){var ch=modal&&modal.choices&&modal.choices[parseInt(el.dataset.idx,10)];closeModal();if(ch&&ch.onChoose)ch.onChoose();return;}
+    /* navigation */
+    if(a==="go-journal"){view="journal";render();}
+    else if(a==="go-settings"){view="settings";render();}
+    else if(a==="go-queue"){view="queue";render();}
+    else if(a==="go-main"){view="main";render();}
+    /* chrono */
+    else if(a==="advance"){advance();}
+    else if(a==="undo"){undoLast();}
+    else if(a==="cancel-consult"){cancelConsultMenu();}
+    /* réglages */
+    else if(a==="set-phase"){S.phase=el.dataset.phase;save();render();}
+    else if(a==="setup-done"){var inp=document.getElementById("codeInput");var v=(inp&&inp.value||"").trim();if(!v){toast("Renseignez le code praticien");return;}S.code=v;var ce=document.getElementById("coordInput");if(ce)S.coordEmail=ce.value.trim();save();view="main";render();}
+    /* récap (nouvelle consultation) */
+    else if(a==="set-type"){draft.type=el.dataset.val;render();}
+    else if(a==="set-cplx"){draft.cplx=parseInt(el.dataset.val,10);render();}
+    else if(a==="set-statut"){draft.statut=el.dataset.val;if(draft.statut==="Terminé")draft.motif=null;render();}
+    else if(a==="set-motif"){draft.motif=el.dataset.val;render();}
+    else if(a==="set-ia"){draft.ia=el.dataset.val;if(draft.ia==="Oui")draft.motifIA=null;render();}
+    else if(a==="set-motifia"){draft.motifIA=el.dataset.val;render();}
+    else if(a==="toggle-grille"){showGrille=!showGrille;render();}
+    else if(a==="save-record"){saveRecord();}
+    /* édition d'un enregistrement */
+    else if(a==="edit-record"){enterEdit(parseInt(el.dataset.n,10));}
+    else if(a==="edit-set-type"){editDraft.type=el.dataset.val;render();}
+    else if(a==="edit-set-cplx"){editDraft.cplx=parseInt(el.dataset.val,10);render();}
+    else if(a==="edit-set-motif"){editDraft.motif=el.dataset.val;render();}
+    else if(a==="edit-set-ia"){editDraft.ia=el.dataset.val;if(editDraft.ia==="Oui")editDraft.motifIA=null;render();}
+    else if(a==="edit-set-motifia"){editDraft.motifIA=el.dataset.val;render();}
+    else if(a==="edit-set-abandon"){editDraft.motif_abandon=el.dataset.val;render();}
+    else if(a==="save-edit"){saveEdit();}
+    else if(a==="delete-record"){deleteRecord(parseInt(el.dataset.n,10));}
+    /* rédaction */
+    else if(a==="start-redac"){startRedac(parseInt(el.dataset.n,10));}
+    else if(a==="finish-redac"){finishRedac();}
+    else if(a==="cancel-redac"){cancelRedac();}
+    else if(a==="mark-untimed"){markUntimed(parseInt(el.dataset.n,10));}
+    /* export / journal */
+    else if(a==="email-csv"){emailCSV();}
+    else if(a==="copy-csv"){copyCSV();}
+    else if(a==="download-csv"){downloadCSV();}
+    else if(a==="clear-journal"){clearJournalFlow();}
+  });
+
+  load();render();
+})();
+</script>
+</body>
+</html>
